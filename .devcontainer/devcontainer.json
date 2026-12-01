@@ -1,0 +1,16 @@
+{
+    "name": "CoastalMappingTools",
+
+    "image": "mcr.microsoft.com/devcontainers/miniconda:2-3.11-bookworm",
+
+    "postCreateCommand": "conda env create -f conda_env/environment.yml || conda env update -n CMT -f conda_env/environment.yml",
+
+    "customizations": {
+        "vscode": {
+            "extensions": [
+                "ms-python.python",
+                "ms-toolsai.jupyter"
+            ]
+        }
+    }
+}
