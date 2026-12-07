@@ -55,4 +55,4 @@ jobs:
           python drivers/Test_Driver.py
 
       - name: Check generated GIS outputs
-        run: python tests/check_montrose.py outputs
+        run: python tests/Test_CMT.py outputs
