@@ -17,8 +17,10 @@ from datetime import datetime
 from sklearn.cluster import KMeans
 from copy import deepcopy
 
+import warnings
 import shapefile
 import itertools
+from pyproj import CRS
 import rasterio
 import geopandas as gp
 import pandas as pd
@@ -3468,6 +3470,28 @@ class Coast:
 
         # read shapefile using geopandas
         GDF = gp.read_file(HistoricalShp)
+
+        # Check input coordinate reference system
+        if GDF.crs is None:
+            raise ValueError(f"No CRS defined for {HistoricalShp}")
+
+        # Reproject to the Coast coordinate reference system AND ISSUE WARNING IF NOT SAME
+        CoastCRS = CRS.from_user_input(self.Projection)
+        if GDF.crs != CoastCRS:
+            warnings.warn(
+                f"Coast.ExtractIndicatorPositions: "
+                f"Reprojecting {Path(HistoricalShp).name} "
+                f"from {GDF.crs.to_string()} "
+                f"to {CoastCRS.to_string()}",
+                UserWarning,
+                stacklevel=2
+            )
+            GDF = GDF.to_crs(CoastCRS)
+
+        # Check that the date field exists
+        if DateField not in GDF.columns:
+            raise ValueError(f"Could not find {DateField} in {HistoricalShp}")
+
         Lines = GDF['geometry']
         
         if len(Lines) == 0:
@@ -3548,7 +3572,7 @@ class Coast:
                     
                     if DateField in NearestLine: # updated with datefield
                         # IntersectionYears.append(datetime.strptime(NearestLine.Date,"%Y-%m-%d"))
-                        IntersectionDates.append(pd.to_datetime(NearestLine[DateField],errors="raise"))
+                        IntersectionDates.append(pd.to_datetime(str(NearestLine[DateField]),errors="raise"))
                         
                     else:
                         sys.exit(f"Could not find {DateField} field for {SignalName} position")

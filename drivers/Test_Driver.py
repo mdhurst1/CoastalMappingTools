@@ -79,7 +79,7 @@ for shp in MHWSPath.glob("*.shp"):
 
 ### loop over all geojson files in MSL folder to sample MSL positions
 for file in MSLPath.glob("*.geojson"):
-    MontroseCoast.ExtractIndicatorPositions(str(file), "MSL", "Year")
+    MontroseCoast.ExtractIndicatorPositions(str(file), "MSL", "year")
 
 ### loop over all shp in a folder to sample VEdge
 for shp in VEdgePath.glob("*.shp"):
