@@ -1,0 +1,58 @@
+name: Montrose integration test
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  montrose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: bash -leo pipefail {0}
+    env:
+      MPLBACKEND: Agg
+      PYTHONUNBUFFERED: '1'
+      OMP_NUM_THREADS: '2'
+      OPENBLAS_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+          persist-credentials: false
+
+      - name: Check Montrose input files
+        run: python3 tests/check_montrose.py inputs
+
+      - name: Create CMT environment
+        uses: mamba-org/setup-micromamba@v3
+        with:
+          environment-file: conda_env/environment.yml
+          environment-name: CMT
+          init-shell: bash
+          create-args: pip setuptools>=64
+          cache-environment: true
+
+      - name: Install CMT in editable mode
+        run: python -m pip install --no-build-isolation -e .
+
+      - name: Check installed import outside repository
+        run: |
+          cd "$RUNNER_TEMP"
+          python -c "from CMT.Coast import Coast; print('CMT import OK')"
+
+      - name: Run complete Montrose example
+        run: |
+          test ! -e Results/Montrose || { echo 'Unexpected existing Montrose results'; exit 1; }
+          python drivers/Test_Driver.py
+
+      - name: Check generated GIS outputs
+        run: python tests/check_montrose.py outputs

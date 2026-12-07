@@ -1,0 +1,107 @@
+"""Validate inputs and generated products for the Montrose integration test.
+
+Run before and after drivers/Test_Driver.py. No test data or results are modified.
+"""
+import argparse
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+DATA = ROOT / "Example_Data" / "Montrose"
+RESULTS = ROOT / "Results" / "Montrose"
+INDICATORS = ("MHWS", "MSL", "VEdge")
+
+
+def require_file(path):
+    if not path.is_file() or path.stat().st_size == 0:
+        raise ValueError(f"Missing or empty file: {path}")
+    with path.open("rb") as stream:
+        if stream.read(128).startswith(b"version https://git-lfs.github.com/spec/v1"):
+            raise ValueError(f"Unresolved Git LFS pointer: {path}")
+    return path
+
+
+def require_matches(directory, pattern):
+    paths = sorted(p for p in directory.glob(pattern) if p.is_file())
+    if not paths:
+        raise ValueError(f"No files matching {directory / pattern}")
+    return paths
+
+
+def require_shapefile(path):
+    for extension in (".shp", ".shx", ".dbf", ".prj"):
+        require_file(path.with_suffix(extension))
+    return path
+
+
+def check_inputs():
+    for name in ("montrose_baseline.shp", "montrose_MLWS.shp",
+                 "montrose_bathy.shp", "Defences/Montrose_Defences.shp"):
+        require_shapefile(DATA / name)
+    for directory in ("MHWS_Lines", "VEdge_Lines"):
+        for path in require_matches(DATA / directory, "*.shp"):
+            require_shapefile(path)
+    for directory, pattern in (("MSL_Lines", "*.geojson"),
+                               ("OS_Terrain_5", "*.tif"),
+                               ("Future_RSL", "**/*")):
+        for path in require_matches(DATA / directory, pattern):
+            require_file(path)
+    require_file(DATA / "RSL_Bradley_Model/Scotland_NEngland_RSLR_Modern_BNG.tif")
+    print("Montrose input file checks passed.")
+
+
+def check_vector(path, expected_types=None):
+    import geopandas as gpd
+
+    require_file(path)
+    frame = gpd.read_file(path)
+    if frame.empty:
+        raise ValueError(f"No features: {path}")
+    populated = frame.geometry.notna() & ~frame.geometry.is_empty
+    if not populated.all():
+        raise ValueError(f"Null or empty geometries: {path}")
+    if expected_types and not frame.geom_type.isin(expected_types).all():
+        raise ValueError(f"Unexpected geometry types in {path}: {frame.geom_type.unique()}")
+    print(f"OK: {path.relative_to(ROOT)} ({len(frame)} features)")
+    return frame
+
+
+def check_outputs():
+    line_types = {"LineString", "MultiLineString"}
+    polygon_types = {"Polygon", "MultiPolygon"}
+    check_vector(require_shapefile(RESULTS / "Montrose_Smoothed_Baseline.shp"), line_types)
+    check_vector(require_shapefile(RESULTS / "Montrose_Raw_Transects.shp"), line_types)
+    for name in ("Montrose_Smoothed_Baseline.geojson", "Montrose_Transects.geojson"):
+        check_vector(RESULTS / name, line_types)
+    # Do not assume a geometry type for the future-transect export.
+    check_vector(RESULTS / "Montrose_Future_Transects.geojson")
+
+    for indicator in INDICATORS:
+        for path in require_matches(RESULTS, f"Montrose_Future_{indicator}_*.geojson"):
+            frame = check_vector(path, line_types)
+            if "Year" not in frame:
+                raise ValueError(f"Missing Year attribute: {path}")
+            years = set(frame["Year"].astype(str).str[:4])
+            if not {"2050", "2100"}.issubset(years):
+                raise ValueError(f"Missing prediction years 2050 or 2100: {path}")
+
+    # Check exported uncertainty products without assuming their filenames.
+    for path in require_matches(RESULTS / "Uncertainty", "**/*.geojson"):
+        check_vector(path)
+
+    for year in (2050, 2100):
+        for product in ("ErodedArea", "Influence", "Vicinity"):
+            stem = RESULTS / f"Montrose_{product}_{year}"
+            check_vector(require_shapefile(stem.with_suffix(".shp")), polygon_types)
+            check_vector(stem.with_suffix(".geojson"), polygon_types)
+
+    print("Montrose output checks passed.")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("stage", choices=("inputs", "outputs"))
+    args = parser.parse_args()
+    if args.stage == "inputs":
+        check_inputs()
+    else:
+        check_outputs()
