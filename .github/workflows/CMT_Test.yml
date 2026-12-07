@@ -30,7 +30,7 @@ jobs:
           persist-credentials: false
 
       - name: Check CMT input files
-        run: python3 tests/check_cmt.py inputs
+        run: python3 tests/Test_CMT.py inputs
 
       - name: Create CMT environment
         uses: mamba-org/setup-micromamba@v3
