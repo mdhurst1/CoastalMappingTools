@@ -1,4 +1,4 @@
-name: Montrose integration test
+name: CMT integration test
 
 on:
   push:
@@ -29,8 +29,8 @@ jobs:
           lfs: true
           persist-credentials: false
 
-      - name: Check Montrose input files
-        run: python3 tests/check_montrose.py inputs
+      - name: Check CMT input files
+        run: python3 tests/check_cmt.py inputs
 
       - name: Create CMT environment
         uses: mamba-org/setup-micromamba@v3
@@ -49,9 +49,9 @@ jobs:
           cd "$RUNNER_TEMP"
           python -c "from CMT.Coast import Coast; print('CMT import OK')"
 
-      - name: Run complete Montrose example
+      - name: Run complete CMT example
         run: |
-          test ! -e Results/Montrose || { echo 'Unexpected existing Montrose results'; exit 1; }
+          test ! -e Results/Test || { echo 'Unexpected existing Test results'; exit 1; }
           python drivers/Test_Driver.py
 
       - name: Check generated GIS outputs
