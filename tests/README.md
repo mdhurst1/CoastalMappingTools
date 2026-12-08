@@ -22,9 +22,9 @@ floating-point values unnecessarily. Signed time-series slopes describe
 the stored landward-positive distance, rather than a sign-reversed
 erosion/accretion convention in prediction outputs.
 
-A strict expected-failure test documents the existing cache issue #35.
-When fixing it, remove the expected-failure marker and ensure the test
-passes. Tests of the TWR weighting and uncertainty on nonlinear/noisy
+The time-series tests check that inserting or replacing an observation
+invalidates cached results and that reanalysis matches a fresh signal.
+Tests of the TWR weighting and uncertainty on nonlinear/noisy
 records require agreement on the scientific objective (#33); the current
 suite does not endorse the current weighting formula. Constant-signal
 R² is undefined and is not asserted in the initial tests.
