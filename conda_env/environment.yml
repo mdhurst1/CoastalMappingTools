@@ -6,12 +6,16 @@ channels:
 dependencies:
   # python
   - python=3.12
+  - pip
+  - setuptools>=64
+  - wheel
 
   # core scientific
   - numpy
   - scipy
   - matplotlib
   - pandas
+  - python-dateutil
 
   # GIS
   - geopandas

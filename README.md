@@ -9,8 +9,8 @@ Originally developed at the University of Glasgow for the [Dynamic Coast](https:
 - **Coastal geometry:** construct, smooth and orient coastal baselines and generate shore-normal transects at user-defined spacing.
 - **Historical coastal change:** extract dated coastal indicator positions along transects, construct time series and estimate rates of erosion and accretion.
 - **Coastal morphology:** sample digital elevation models (DEMs) to generate cross-shore profiles, estimate coastal slopes and investigate cliff and barrier morphology.
-- **Multiple coastal indicators:** analyse Mean High Water Springs (MHWS), Mean Sea Level (MSL) and the coastal vegetation edge (`VEdge`) derived from other methods (e.g. satellite-derived) as indicators of change.
-- **Future coastal change:** combine historical change and relative sea-level rise using a modified Bruun-rule framework, incorporating available information on coastal defences, susbstrate erodibility and other constraints.
+- **Multiple coastal indicators:** analyse Mean High Water Springs (MHWS), Mean Sea Level (MSL) and the coastal vegetation edge (`VEdge`), including independent satellite-derived vegetation-edge records (`VEdge_DEA_LS` and `VEdge_DEA_Sent`), as indicators of change.
+- **Future coastal change:** combine historical change and relative sea-level rise using a modified Bruun-rule framework, incorporating available information on coastal defences, substrate erodibility and other constraints.
 - **Uncertainty:** propagate uncertainty in historical change rates and future sea-level projections through Monte Carlo simulations.
 - **GIS outputs:** export coastal lines, transects, future shoreline positions, uncertainty envelopes, erosion areas and proximity buffers. Shapefile and GeoJSON are supported by many of the export routines.
 
@@ -42,7 +42,7 @@ conda env create -f conda_env/environment.yml
 conda activate CMT
 ```
 
-The supplied environment file creates an environment named `CMT` with Python 3.12 and the scientific and geospatial dependencies required by the toolkit. These include NumPy, SciPy, pandas, Matplotlib, GeoPandas, Rasterio, Shapely and scikit-learn.
+The supplied environment file creates an environment named `CMT` with Python 3.12 and the scientific and geospatial dependencies required by the toolkit. These include NumPy, SciPy, pandas, Matplotlib, GeoPandas, Rasterio, Shapely and scikit-learn, together with the Python packaging tools and pytest for development.
 
 The environment uses the `conda-forge` channel. Creating the environment may take some time while conda resolves and installs the dependencies.
 
@@ -58,7 +58,7 @@ The `-e` option installs CMT in **editable mode**. The package can then be impor
 
 The distribution is named `Coastal-Mapping-Tools`, but the Python import name is `CMT`.
 
-> **Important:** Create the conda environment before installing CMT. The Python package metadata does not currently declare the scientific and GIS dependencies; these are supplied by `conda_env/environment.yml`. Do not use `pip install CMT`, which may install an unrelated package from PyPI.
+> **Important:** Create the conda environment before installing CMT. CMT uses a conda-first installation: the scientific and GIS dependencies are specified in `conda_env/environment.yml` to keep the geospatial binary stack consistent. The Python package metadata intentionally does not duplicate that dependency list; installing a wheel alone into an empty Python environment will not install the required GIS libraries. Do not use `pip install CMT`, which may install an unrelated package from PyPI.
 
 If pip is not available in the environment, install it with:
 
@@ -80,7 +80,17 @@ To check which copy of the toolkit Python is importing:
 python -c "import CMT; print(CMT.__file__)"
 ```
 
-The path should point to the `CMT` directory in your local clone of the repository.
+For an editable installation, the path should point to the `CMT` directory in your local clone of the repository.
+
+### Optional: build and install a wheel
+
+For a non-editable installation, first activate the CMT conda environment as above, then run from the repository root:
+
+```bash
+python -m pip wheel --no-build-isolation --no-deps --wheel-dir dist .
+```
+
+Install the resulting wheel by passing its filename to `python -m pip install --no-deps`. The wheel contains the CMT Python package, not the example datasets or drivers. GitHub Actions checks imports from the installed wheel outside the source checkout, including the plotting modules.
 
 ## Quick start
 
@@ -145,8 +155,10 @@ The driver expects the following inputs under `Example_Data/Montrose/`:
 | `montrose_MLWS.shp` | Mean Low Water Springs (MLWS) line for orientation and morphology |
 | `montrose_bathy.shp` | Bathymetric contour data for shoreface slope estimation |
 | `MHWS_Lines/` | Historical MHWS observations (shapefiles; `Date` field) |
-| `MSL_Lines/` | Historical MSL observations (GeoJSON; `Year` field) |
+| `MSL_Lines/` | Historical MSL observations (GeoJSON; `year` field) |
 | `VEdge_Lines/` | Historical vegetation-edge observations (shapefiles; `SrcDate` field) |
+| `DEA_VEdge_Lines/landsat_vegetation_edges_masked_naturescot.geojson` | Landsat vegetation-edge observations (`year` field; `VEdge_DEA_LS`) |
+| `DEA_VEdge_Lines/sentinel2_vegetation_edges_masked_naturescot.geojson` | Sentinel-2 vegetation-edge observations (`year` field; `VEdge_DEA_Sent`) |
 | `OS_Terrain_5/` | Elevation raster tiles (`.tif`) |
 | `RSL_Bradley_Model/` | Historical relative sea-level change raster |
 | `Defences/` | Coastal defence geometry |
@@ -158,9 +170,9 @@ Check that the required datasets are available before running the full example. 
 
 1. Read and prepare the baseline, including smoothing and orientation checks.
 2. Generate shore-normal transects.
-3. Intersect historical MHWS, MSL and vegetation-edge observations with the transects to build indicator time series.
+3. Intersect historical MHWS, MSL, vegetation edge, and the separate Landsat and Sentinel-2 vegetation edges with the transects. Analyse all five historical indicator time series.
 4. Sample MLWS, elevation data, historical relative sea-level change and coastal defences, and calculate shoreface slopes.
-5. Load future relative sea-level projections and estimate future positions for each coastal indicator.
+5. Load future relative sea-level projections and estimate future positions for MHWS, MSL and the existing `VEdge` indicator. The two DEA vegetation-edge records are analysed historically only in this example.
 6. Run Monte Carlo uncertainty estimation for future shoreline positions.
 7. Export the results for further analysis and visualisation in GIS.
 
@@ -169,8 +181,8 @@ Check that the required datasets are available before running the full example. 
 The driver writes results to `Results/Montrose/`. Outputs include:
 
 - Smoothed baseline and initial shore-normal transects.
-- Transects containing coastal change information.
-- Future transects and predicted shoreline positions for MHWS, MSL and the vegetation edge.
+- Historical transects (`Montrose_Transects.geojson`) containing the five indicator time series and available rate results.
+- Future transects and predicted shoreline lines for the three prediction indicators (the current future-transect GeoJSON contains MHWS and VEdge; MSL future shoreline lines are exported separately).
 - Future shoreline uncertainty outputs in the `Uncertainty/` subdirectory.
 - Erosion-area polygons and proximity buffers for selected future years.
 
@@ -183,6 +195,8 @@ The Montrose driver is a starting point for developing site-specific workflows. 
 ### Historical shoreline change
 
 Dated shoreline or vegetation-edge observations can be intersected with a common set of transects using `ExtractIndicatorPositions`. Maintaining the same transects across surveys allows indicator positions to be compared through time.
+
+The Montrose example uses `VEdge_DEA_LS` and `VEdge_DEA_Sent` for independent satellite-derived vegetation-edge observations. Both use the `year` field. The existing date-based positional uncertainty defaults are not sensor-specific calibrations (see issue #37).
 
 CMT provides different methods for estimating change rates, including end-point rates, ordinary least squares, Theil–Sen regression and time-weighted regression (TWR). TWR is the default rate method in the future shoreline prediction interface.
 
@@ -279,7 +293,7 @@ Questions, bug reports and suggested improvements are welcome via [GitHub Issues
 
 CoastalMappingTools was originally developed by Martin D. Hurst at the University of Glasgow for the Dynamic Coast project, with subsequent development and contributions from collaborators, including work on Montrose Bay.
 
-If you use the toolkit in your research, please acknowledge the software and cite the relevant methodological publications for your application. A suggested software citation is:
+If you use the toolkit in your research, please acknowledge the software and cite the relevant methodological publications for your application. Machine-readable citation metadata is available in [CITATION.cff](CITATION.cff). A suggested software citation is:
 
 > Hurst, M. D. and contributors. CoastalMappingTools (CMT) [Python software]. https://github.com/mdhurst1/CoastalMappingTools (include the version or Git commit used).
 
