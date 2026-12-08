@@ -45,8 +45,10 @@ def test_known_linear_rates_on_irregular_dates(make_signal, rate, errors):
     assert set(signal.Results) == set(METHODS)
     for method in METHODS:
         assert signal.Results[method]["Rate"] == pytest.approx(rate, abs=1e-8)
-    # This validates TWR's exact-linear slope, not its weighting or uncertainty
-    # on noisy observations; those scientific questions are tracked in #33.
+    # Known measurement errors must still imply nonzero rate uncertainty
+    # for a perfectly linear signal.
+    if errors is not None:
+        assert signal.Results["TWR"]["RateSE"] > 0
 
 
 def test_constant_positions_have_zero_rate(make_signal):
@@ -173,3 +175,44 @@ def test_constructor_rejects_misaligned_observations(metadata):
     inputs.update(metadata)
     with pytest.raises(ValueError, match="same length"):
         TimeSeriesSignal("VEdge", **inputs)
+
+
+def test_twr_weighted_fit_and_uncertainty(make_signal):
+    """Compare a noisy, heteroskedastic signal with direct matrix WLS."""
+    days = np.array([0, 365, 920, 1460, 2100, 4000])
+    values = np.array([0, 3, 4, 15, 12, 28], dtype=float)
+    errors = np.array([5, 3, 1, 2, 1, 2], dtype=float)
+    signal = make_signal(days, values, errors)
+    signal.CalcTimeWeightedRegression(10)
+    result = signal.Results["TWR"]
+
+    from scipy.stats import t
+
+    x = (days - days.max()) / 365.25
+    design = np.column_stack((np.ones(len(days)), x))
+    recency = np.exp(x / 10)
+    w = np.diag(recency / errors**2)
+    a = np.linalg.solve(design.T @ w @ design, design.T @ w)
+    beta = a @ values
+    h = design @ a
+    residuals = values - design @ beta
+    hc3 = a @ np.diag((residuals / (1 - np.diag(h)))**2) @ a.T
+    measurement = a @ np.diag(errors**2) @ a.T
+    rate_se = np.sqrt(max(hc3[1, 1], measurement[1, 1]))
+    residual_maker = np.eye(len(days)) - h
+    df = np.trace(residual_maker.T @ np.diag(recency) @ residual_maker)
+    residual_se = np.sqrt(np.sum(recency * residuals**2) / df)
+
+    assert result["Rate"] == pytest.approx(beta[1])
+    assert result["RateSE"] == pytest.approx(rate_se)
+    assert result["ResidualSE"] == pytest.approx(residual_se)
+    assert result["RateUncertainty"] == pytest.approx(t.ppf(0.975, len(days)-2) * rate_se)
+    assert result["Fitted"] == pytest.approx(design @ beta)
+    assert result["N"] == len(days)
+
+
+def test_twr_missing_uncertainties(make_signal):
+    signal = make_signal([0, 365, 730], [0, 2, 5], [1, None, 2])
+    with pytest.warns(RuntimeWarning, match="TWR requires all positional errors"):
+        signal.CalcTimeWeightedRegression(10)
+    assert "TWR" not in signal.Results

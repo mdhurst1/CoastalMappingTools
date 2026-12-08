@@ -1,7 +1,8 @@
 # import module
 import numpy as np
 import bisect
-from scipy.stats import theilslopes
+import warnings
+from scipy.stats import theilslopes, t
 from datetime import datetime
 
 # new object to store generic timeseries data
@@ -265,84 +266,115 @@ class TimeSeriesSignal:
         }    
     
     def CalcTimeWeightedRegression(self, TauYears):
-        
-        """
-        Rate based on time-weighted regression as first implemented by Craig Macdonell
-
-        TauYears is the scaling_factor i.e. e-folding timescale looking backward
-
-        MDH, May 2026
 
         """
-    
+        Fit a linear trend with exponential recency and inverse-variance
+        weights. TauYears is the e-folding timescale in years.
+
+        RateSE is the larger of HC3 and propagated measurement-error SE.
+        ResidualSE describes aggregate, temporally weighted positional scatter.
+        RateUncertainty is an approximate 95% half-width using Student's t.
+        Independent observations are assumed; neither interval accounts for
+        temporal autocorrelation or changes in underlying coastal behaviour.
+        """
+
+        self.Results.pop("TWR", None)
+        if not np.isfinite(TauYears) or TauYears <= 0:
+            raise ValueError("TauYears must be finite and positive")
+
         if not self.HasData(Minimum=3):
             return None
 
         if self.OrdinalDates is None:
             self.Dates2Ordinal()
 
-        # convert lists to arrays
         DatesArray = self.OrdinalDates.astype(float)
         ValuesArray = self.ValuesArray()
-
-        # Calculate Time-Weights
+        NObs = len(ValuesArray)
         MaxDate = np.max(DatesArray)
-        TauDays = TauYears * 365.25
-        RecencyWeights = np.exp(-(MaxDate - DatesArray) / TauDays)
+        Years = (DatesArray - MaxDate) / 365.25
+        RecencyWeights = np.exp(Years / TauYears)
 
-        # Caluclate uncertainty-weights
         Errors = self.ErrorsArray()
+        if Errors is not None and not np.all(np.isfinite(Errors) & (Errors > 0)):
+            warnings.warn(
+                f"{self.Name}: TWR requires all positional errors to be finite "
+                "and positive, or all absent; TWR skipped.",
+                RuntimeWarning, stacklevel=2
+            )
+            return None
+
+        if not np.all(np.isfinite(ValuesArray)):
+            warnings.warn(f"{self.Name}: nonfinite positions; TWR skipped.",
+                          RuntimeWarning, stacklevel=2)
+            return None
+
+        # Normalised objective weights, not weights on unsquared residuals.
+        # Log scaling avoids overflow when positional errors differ greatly.
+        LogWeights = Years / TauYears
         if Errors is not None:
-            ErrorWeights = 1.0 / Errors**2
-        else:
-            ErrorWeights = np.ones_like(DatesArray)
-        
-        # Combine weights
-        Weights = RecencyWeights * ErrorWeights
-        Weights = Weights / np.sum(Weights)
+            LogWeights = LogWeights - 2.0 * np.log(Errors)
+        Weights = np.exp(LogWeights - np.max(LogWeights))
+        Weights /= np.sum(Weights)
 
-        # perform time-weighted OLS
-        Slope, Intercept = np.polyfit(DatesArray, ValuesArray, 1, w=Weights)
+        # Analytic WLS, centred in years for numerical stability.
+        # This is equivalent to polyfit(..., w=sqrt(Weights)).
+        MeanYear = np.sum(Weights * Years)
+        MeanValue = np.sum(Weights * ValuesArray)
+        X = Years - MeanYear
+        Sxx = np.sum(Weights * X**2)
+        if not np.isfinite(Sxx) or Sxx <= 0:
+            warnings.warn(f"{self.Name}: no weighted temporal spread; TWR skipped.",
+                          RuntimeWarning, stacklevel=2)
+            return None
 
-        # Calculate residuals and rate
-        FittedValues = Slope*DatesArray + Intercept
+        # SlopeCoefficients maps observation positions directly to m/year.
+        SlopeCoefficients = Weights * X / Sxx
+        Rate = np.sum(SlopeCoefficients * (ValuesArray - MeanValue))
+        Intercept = MeanValue - Rate * (MaxDate / 365.25 + MeanYear)
+        FittedValues = MeanValue + Rate * X
         Residuals = ValuesArray - FittedValues
-        Rate = Slope * 365.25
 
-        # Set default uncertainty values.
-        Residual_SE = None
+        # H_ij = Weights[j] + X[i] * SlopeCoefficients[j].
+        # Only its diagonal and row norms are needed, so avoid an N x N matrix.
+        Leverage = Weights + X * SlopeCoefficients
+
+        # HC3 covariance of the slope for independent heteroskedastic errors.
+        # A unit-leverage observation has no identifiable leave-one-out residual.
         Rate_SE = None
         Rate_CI95 = None
-        R2 = None
-
-        # Calculate uncertainty
-        NObs = len(ValuesArray)
-
-        if NObs > 2:
-            
-            #Get variance in weighted residuals
-            Residual_SS = np.sum(Weights*Residuals**2) 
-            Residual_Variance = Residual_SS / (NObs - 2)
-            Sxx = np.sum((DatesArray-np.mean(DatesArray))**2)
-            Residual_SE = np.sqrt(Residual_Variance)
-            
-            # get temporal spread
-            Total_SS = np.sum((ValuesArray - np.mean(ValuesArray))**2)
-
-            # calculate R2
-            R2 = round(1. - (Residual_SS / Total_SS), 3)
-            
-            # get standard error on the Slope
-            Rate_SE = np.sqrt(Residual_Variance / Sxx) * 365.25
-            Rate_CI95 = 1.96 * Rate_SE
-
+        if np.all(1.0 - Leverage > 1e-10):
+            HC3_SE = np.linalg.norm(SlopeCoefficients * Residuals / (1.0 - Leverage))
+            if Errors is not None:
+                Measurement_SE = np.linalg.norm(SlopeCoefficients * Errors)
+                # A pragmatic floor, not an independent additional variance term.
+                Rate_SE = max(HC3_SE, Measurement_SE)
+            else:
+                Rate_SE = HC3_SE
+            Rate_CI95 = t.ppf(0.975, NObs - 2) * Rate_SE
         else:
-            # no errors if only 2 data points
-            R2 = None
-            Rate_SE = None
-            Rate_CI95 = None
+            warnings.warn(f"{self.Name}: TWR rate uncertainty cannot be estimated "
+                          "because an observation has near-unit leverage.",
+                          RuntimeWarning, stacklevel=2)
 
-        # save results
+        # Fit-adjusted temporally weighted residual scatter in metres.
+        # Under a working common residual variance, the expected weighted RSS
+        # is variance * trace(Q (I-H)(I-H)^T), Q = diag(RecencyWeights).
+        # This reduces to RSS/(N-2) for ordinary least squares.
+        RowNormSquared = (np.sum(Weights**2)
+                          + 2.0 * X * np.sum(Weights * SlopeCoefficients)
+                          + X**2 * np.sum(SlopeCoefficients**2))
+        ResidualDF = np.sum(RecencyWeights * (1.0 - 2.0 * Leverage + RowNormSquared))
+        Residual_SE = None
+        if ResidualDF > 1e-12 * np.sum(RecencyWeights):
+            Residual_SE = np.sqrt(np.sum(RecencyWeights * Residuals**2) / ResidualDF)
+
+        # Use the same objective weights in both sums of squares.
+        Total_SS = np.sum(Weights * (ValuesArray - MeanValue)**2)
+        R2 = None
+        if np.ptp(ValuesArray) > 0 and Total_SS > 0:
+            R2 = round(1.0 - np.sum(Weights * Residuals**2) / Total_SS, 3)
+
         self.Results["TWR"] = {
             "Method": "Time-weighted Regression",
             "Rate": Rate,

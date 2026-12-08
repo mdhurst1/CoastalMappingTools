@@ -190,6 +190,26 @@ The Montrose example uses `VEdge_DEA_LS` and `VEdge_DEA_Sent` for independent sa
 
 CMT provides different methods for estimating change rates, including end-point rates, ordinary least squares, Theil–Sen regression and time-weighted regression (TWR). TWR is the default rate method in the future shoreline prediction interface.
 
+TWR minimises weighted squared residuals with weights proportional to
+`exp(-age / TauYears) / Error**2`, where age is in years relative to the
+most recent observation, TauYears defaults to 10, and Error is interpreted
+as a positional standard deviation in metres. If all errors are absent,
+only recency weighting is used. Mixed missing or nonpositive/nonfinite
+errors produce a warning and no TWR result rather than inventing precision.
+
+`RateSE` (m/year) is the larger of the HC3 robust standard error and the
+propagated measurement-error standard error (where available). This is a
+pragmatic uncertainty floor, not a calibrated confidence procedure.
+`ResidualSE` (m) describes recency-weighted aggregate scatter about the
+trend, corrected for the fitted regression under a working common-variance
+assumption; it does not isolate natural variability. `RateUncertainty`
+is an approximate 95% half-width using Student's t with N-2 degrees of
+freedom, where N is the actual observation count. Rate uncertainty can be
+unavailable for near-unit leverage. The calculations assume independent
+observations and do not quantify temporal autocorrelation, regime shifts,
+or model structural uncertainty. The downstream Monte Carlo currently
+continues to sample normally using RateSE and ResidualSE (#39).
+
 ### Future shoreline predictions
 
 Once the necessary historical time series, coastal morphology and sea-level inputs have been prepared, the prediction and uncertainty routines can be run for a selected indicator, for example:
