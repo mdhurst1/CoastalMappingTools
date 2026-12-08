@@ -125,8 +125,13 @@ def test_observation_insertion_and_duplicate_date(make_signal):
     assert signal.Sources == ["synthetic", "replacement", "synthetic"]
 
 
-def test_json_record_round_trip(make_signal):
-    signal = make_signal([0, 365, 730], [10, 12, 14])
+def test_json_record_round_trip():
+    # Constructor input may omit optional metadata and arrive out of order.
+    signal = TimeSeriesSignal(
+        "VEdge_DEA_LS",
+        Dates=[START + timedelta(days=730), START, START + timedelta(days=365)],
+        Values=[14, 10, 12],
+    )
     signal.Analyse()
     record = json.loads(json.dumps(signal.get_GeoJSONRecord(), allow_nan=False))
 
@@ -136,21 +141,35 @@ def test_json_record_round_trip(make_signal):
         "Date": START.isoformat(),
         "Distance": 10.0,
         "Error": None,
-        "Source": "synthetic",
+        "Source": None,
     }
+    assert [obs["Distance"] for obs in record["Observations"]] == [10, 12, 14]
+    assert all(obs["Error"] is None and obs["Source"] is None
+               for obs in record["Observations"])
     assert set(record["Results"]) == set(METHODS)
     assert record["Results"]["EPR"]["Rate"] == pytest.approx(4 / (730 / 365.25))
     assert len(record["Results"]["TWR"]["Fitted"]) == 3
 
 
-@pytest.mark.xfail(strict=True, reason="#35: cached dates/results are not invalidated")
-def test_reanalysis_after_adding_observation(make_signal):
+@pytest.mark.parametrize("day", [365, 1095])
+def test_reanalysis_after_adding_observation(make_signal, day):
     signal = make_signal([0, 365, 730], [0, 1, 2])
     signal.Analyse()
-    signal.AddObservation(START + timedelta(days=1095), 9.0, None, "synthetic")
+    signal.AddObservation(START + timedelta(days=day), 9.0, None, "synthetic")
+    assert signal.Results == {}
     signal.Analyse()
 
-    fresh = make_signal([0, 365, 730, 1095], [0, 1, 2, 9])
+    if day == 365:
+        fresh = make_signal([0, 365, 730], [0, 9, 2])
+    else:
+        fresh = make_signal([0, 365, 730, 1095], [0, 1, 2, 9])
     fresh.Analyse()
     for method in METHODS:
         assert signal.Results[method]["Rate"] == pytest.approx(fresh.Results[method]["Rate"])
+
+@pytest.mark.parametrize("metadata", [{"Errors": [1]}, {"Sources": ["survey"]}, {"Values": [10]}])
+def test_constructor_rejects_misaligned_observations(metadata):
+    inputs = {"Dates": [START, START + timedelta(days=365)], "Values": [10, 12]}
+    inputs.update(metadata)
+    with pytest.raises(ValueError, match="same length"):
+        TimeSeriesSignal("VEdge", **inputs)

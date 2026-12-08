@@ -21,11 +21,28 @@ class TimeSeriesSignal:
         # name here, could be MHWS, VEdge etc.
         self.Name = Name
 
-        # set up object attributes and default if empty
+        # Keep all observation fields aligned, including optional metadata.
         self.Dates = list(Dates) if Dates is not None else []
         self.Values = list(Values) if Values is not None else []
-        self.Errors = list(Errors) if Errors is not None else []
-        self.Sources = list(Sources) if Sources is not None else []
+        self.Errors = list(Errors) if Errors is not None else [None] * len(self.Dates)
+        self.Sources = list(Sources) if Sources is not None else [None] * len(self.Dates)
+
+        if not (len(self.Dates) == len(self.Values) == len(self.Errors) == len(self.Sources)):
+            raise ValueError("Dates, Values, Errors and Sources must have the same length")
+
+        # As with AddObservation, the last supplied observation wins for
+        # identical datetimes. Keep distinct dates within a year.
+        if self.Dates:
+            observations = {
+                date: (value, error, source)
+                for date, value, error, source in zip(
+                    self.Dates, self.Values, self.Errors, self.Sources
+                )
+            }
+            self.Dates = sorted(observations)
+            self.Values, self.Errors, self.Sources = map(
+                list, zip(*(observations[date] for date in self.Dates))
+            )
 
         self.OrdinalDates = None
 
@@ -34,23 +51,23 @@ class TimeSeriesSignal:
         self.Results = {}
 
     def AddObservation(self, Date, Value, Error=None, Source=None):
-        
-        if Date in self.Dates:
-            Index = self.Dates.index(Date)
+        """Insert or replace an observation and invalidate the previous analysis."""
+        Index = bisect.bisect_left(self.Dates, Date)
 
+        if Index < len(self.Dates) and self.Dates[Index] == Date:
             self.Values[Index] = Value
             self.Errors[Index] = Error
             self.Sources[Index] = Source
+        else:
+            self.Dates.insert(Index, Date)
+            self.Values.insert(Index, Value)
+            self.Errors.insert(Index, Error)
+            self.Sources.insert(Index, Source)
 
-            return
-        
-        # find position
-        Index = bisect.bisect(self.Dates, Date)
-
-        self.Dates.insert(Index, Date)
-        self.Values.insert(Index, Value)
-        self.Errors.insert(Index, Error)
-        self.Sources.insert(Index, Source)
+        # Recalculate only when Analyse (or an individual rate method) is called.
+        self.OrdinalDates = None
+        self.Results = {}
+        self.PreferredRate = None
 
     def CalcEndPointRate(self):
 
@@ -383,13 +400,13 @@ class TimeSeriesSignal:
         # Build one dictionary for each observation
         Observations = []
 
-        for Date, Distance, Error, Source in zip(self.Dates, self.Values, self.Errors, self.Sources):
+        for Date, Distance, Error, Source in zip(self.Dates, self.Values, self.Errors, self.Sources, strict=True):
 
             # Build the observation dict
             Observation = {
                 "Date": Date.isoformat(),
                 "Distance": float(Distance),
-                "Error": None if Error is None else float(Error),
+                "Error": None if Error is None else self._ToJSONCompatible(float(Error)),
                 "Source": None if Source is None else str(Source),
             }
 

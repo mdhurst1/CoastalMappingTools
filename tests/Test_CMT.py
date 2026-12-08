@@ -94,6 +94,8 @@ def check_outputs():
             observations = signal["Observations"]
             if any(obs["Source"] != filename for obs in observations):
                 raise ValueError(f"Unexpected observation source for {name}")
+            if any(obs["Date"][5:10] != "06-30" for obs in observations):
+                raise ValueError(f"Expected representative 30 June dates for {name}")
             if len(observations) >= 3 and "TWR" in signal["Results"]:
                 analysed.add(name)
     if analysed != set(SATELLITE_INDICATORS):

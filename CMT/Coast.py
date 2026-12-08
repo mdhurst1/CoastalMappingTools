@@ -9,6 +9,7 @@ June 2019
 
 # import modules
 import os, sys, time, pickle, bisect, pdb
+import re
 from pathlib import Path
 import numpy as np
 from scipy.interpolate import splprep, splev
@@ -3451,9 +3452,8 @@ class Coast:
         SignalName : string
             Type of indicator e.g. "MHWS", "VEdge", "MLWS", "CliffTop", "CliffToe"
         DateField : string
-            Name of attribute that contains date
-        DateFmt : string
-            Format of date field if needed?
+            Name of attribute that contains date. Year-only values use 30 June
+            as a representative date; explicit dates retain their original value.
         Reset : bool
             Resets all historical positions
 
@@ -3571,8 +3571,13 @@ class Coast:
                     
                     
                     if DateField in NearestLine: # updated with datefield
-                        # IntersectionYears.append(datetime.strptime(NearestLine.Date,"%Y-%m-%d"))
-                        IntersectionDates.append(pd.to_datetime(str(NearestLine[DateField]),errors="raise"))
+                        DateValue = str(NearestLine[DateField]).strip()
+                        # Annual composites use a fixed representative mid-year
+                        # date. Accept integer years and integral floats from GIS fields.
+                        YearMatch = re.fullmatch(r"([0-9]{4})(?:\.0+)?", DateValue)
+                        if YearMatch:
+                            DateValue = f"{YearMatch.group(1)}-06-30"
+                        IntersectionDates.append(pd.to_datetime(DateValue, errors="raise"))
                         
                     else:
                         sys.exit(f"Could not find {DateField} field for {SignalName} position")

@@ -186,7 +186,7 @@ The Montrose driver is a starting point for developing site-specific workflows. 
 
 Dated shoreline or vegetation-edge observations can be intersected with a common set of transects using `ExtractIndicatorPositions`. Maintaining the same transects across surveys allows indicator positions to be compared through time.
 
-The Montrose example uses `VEdge_DEA_LS` and `VEdge_DEA_Sent` for independent satellite-derived vegetation-edge observations. Both use the `year` field. The existing date-based positional uncertainty defaults are not sensor-specific calibrations (see issue #37).
+The Montrose example uses `VEdge_DEA_LS` and `VEdge_DEA_Sent` for independent satellite-derived vegetation-edge observations. Both use the `year` field. Year-only values in `ExtractIndicatorPositions` (including MSL and the two DEA vegetation-edge records) are assigned 30 June of the supplied year as a representative date; explicitly supplied dates are preserved. Rebuild previously extracted annual time series to apply this convention rather than appending the same annual observations with different dates. The existing date-based positional uncertainty defaults are not sensor-specific calibrations (see issue #37).
 
 CMT provides different methods for estimating change rates, including end-point rates, ordinary least squares, Theil–Sen regression and time-weighted regression (TWR). TWR is the default rate method in the future shoreline prediction interface.
 
