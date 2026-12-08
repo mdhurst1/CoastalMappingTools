@@ -7,14 +7,7 @@ import matplotlib.patheffects as pe
 from datetime import date
 import sys
 
-plt.rcParams.update({
-    "font.size": 12,          # base size
-    "axes.titlesize": 16,
-    "axes.labelsize": 14,
-    "xtick.labelsize": 12,
-    "ytick.labelsize": 12,
-    "legend.fontsize": 12,
-})
+from CMT.plotting.Transect_Timeseries_Plots import PlotTimeSeriesSignals
 
 def PlotShorelineTimeseries(Transect, ax=None, show_errors=True, show_weights=False, StartDate=None, Regression=True):
     
@@ -23,6 +16,18 @@ def PlotShorelineTimeseries(Transect, ax=None, show_errors=True, show_weights=Fa
 
     MDH, May 2026
     """
+
+    # Prefer the current signal schema; retain the legacy fallback.
+    signal = getattr(Transect, "Timeseries", {}).get("MHWS")
+    if signal is not None:
+        fig, ax = PlotTimeSeriesSignals(
+            [signal], ax=ax, ShowErrors=show_errors,
+            RegressionMethods=("TWR",) if Regression else (),
+            Title=f"Transect {Transect.ID}",
+        )
+        if StartDate is not None:
+            ax.set_xlim(left=mdates.date2num(StartDate))
+        return fig, ax
 
     if ax is None:
         fig, ax = plt.subplots(figsize=(8, 4.5))
@@ -54,7 +59,7 @@ def PlotShorelineTimeseries(Transect, ax=None, show_errors=True, show_weights=Fa
             label="Shoreline Positions with Errors")
         
     else:
-        ax.plot(PlotDates,Positions,fmt="o",
+        ax.plot(PlotDates,Positions,"o",
             label="Shoreline Positions")
 
     

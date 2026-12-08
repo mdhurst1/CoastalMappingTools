@@ -8,8 +8,8 @@ With the CMT environment active, run from the repository root:
 python -m pytest tests/unit -q -ra
 ```
 
-The initial synthetic time-series suite requires NumPy, SciPy and pytest
-only. It tests known rates, irregular dates, recent windows, observation
+The lightweight unit suite requires NumPy, SciPy, Matplotlib and pytest.
+The plotting smoke check uses the noninteractive Agg backend. It tests known rates, irregular dates, recent windows, observation
 storage and serialisation. The existing Montrose integration workflow
 is unchanged. Add synthetic geometry or raster fixtures only where they provide clear
 scientific value relative to maintenance cost; no external data are necessary
