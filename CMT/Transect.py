@@ -1306,7 +1306,7 @@ class Transect:
         PercentilePositions = { Percentile: [self.get_Position(Distance) for Distance in Distances] for Percentile, Distances in PercentileDistances.items()}
 
         # check if scenario already exists and create if needed
-        if Scenario not in self.FutureShorelineUncertainty:
+        if Timeseries not in self.FutureShorelineUncertainty:
             self.FutureShorelineUncertainty[Timeseries] = {}
 
         Result = {
