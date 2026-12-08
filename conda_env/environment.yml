@@ -28,3 +28,6 @@ dependencies:
   - networkx
   - openpyxl
   - pillow
+
+  # development and testing
+  - pytest
