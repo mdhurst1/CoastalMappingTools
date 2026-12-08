@@ -3,12 +3,17 @@
 Run before and after drivers/Test_Driver.py. No test data or results are modified.
 """
 import argparse
+import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "Example_Data" / "Montrose"
 RESULTS = ROOT / "Results" / "Montrose"
 INDICATORS = ("MHWS", "MSL", "VEdge")
+SATELLITE_INDICATORS = {
+    "VEdge_DEA_LS": "landsat_vegetation_edges_masked_naturescot.geojson",
+    "VEdge_DEA_Sent": "sentinel2_vegetation_edges_masked_naturescot.geojson",
+}
 
 
 def require_file(path):
@@ -46,6 +51,8 @@ def check_inputs():
         for path in require_matches(DATA / directory, pattern):
             require_file(path)
     require_file(DATA / "RSL_Bradley_Model/Scotland_NEngland_RSLR_Modern_BNG.tif")
+    for filename in SATELLITE_INDICATORS.values():
+        require_file(DATA / "DEA_VEdge_Lines" / filename)
     print("Montrose input file checks passed.")
 
 
@@ -72,6 +79,26 @@ def check_outputs():
     check_vector(require_shapefile(RESULTS / "Montrose_Raw_Transects.shp"), line_types)
     for name in ("Montrose_Smoothed_Baseline.geojson", "Montrose_Transects.geojson"):
         check_vector(RESULTS / name, line_types)
+    # Verify both new historical signals have observations and regression results.
+    with (RESULTS / "Montrose_Transects.geojson").open(encoding="utf-8") as stream:
+        features = json.load(stream)["features"]
+    analysed = set()
+    for feature in features:
+        signals = feature["properties"]["Timeseries"]
+        if isinstance(signals, str):
+            signals = json.loads(signals)
+        for name, filename in SATELLITE_INDICATORS.items():
+            if name not in signals:
+                continue
+            signal = signals[name]
+            observations = signal["Observations"]
+            if any(obs["Source"] != filename for obs in observations):
+                raise ValueError(f"Unexpected observation source for {name}")
+            if len(observations) >= 3 and "TWR" in signal["Results"]:
+                analysed.add(name)
+    if analysed != set(SATELLITE_INDICATORS):
+        raise ValueError(f"Missing analysed satellite signals: {set(SATELLITE_INDICATORS) - analysed}")
+
     # Do not assume a geometry type for the future-transect export.
     check_vector(RESULTS / "Montrose_Future_Transects.geojson")
 

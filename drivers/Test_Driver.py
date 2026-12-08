@@ -36,6 +36,7 @@ BathyPath = DataPath / ("montrose_bathy.shp")
 MSLPath = DataPath / ("MSL_Lines")
 MHWSPath = DataPath / ("MHWS_Lines")
 VEdgePath = DataPath / ("VEdge_Lines")
+DEAVEdgePath = DataPath / ("DEA_VEdge_Lines")
 DEMPath = DataPath / ("OS_Terrain_5")
 
 # set up output folders
@@ -84,6 +85,19 @@ for file in MSLPath.glob("*.geojson"):
 ### loop over all shp in a folder to sample VEdge
 for shp in VEdgePath.glob("*.shp"):
     MontroseCoast.ExtractIndicatorPositions(str(shp), "VEdge", "SrcDate")
+
+# Sample the two satellite-derived vegetation-edge records independently
+MontroseCoast.ExtractIndicatorPositions(
+    str(DEAVEdgePath / "landsat_vegetation_edges_masked_naturescot.geojson"),
+    "VEdge_DEA_LS", "year")
+MontroseCoast.ExtractIndicatorPositions(
+    str(DEAVEdgePath / "sentinel2_vegetation_edges_masked_naturescot.geojson"),
+    "VEdge_DEA_Sent", "year")
+
+# Analyse all historical signals, including those not used for future predictions
+for Line in MontroseCoast.CoastLines:
+    for Transect in Line.Transects:
+        Transect.AnalyseTimeseries()
 
 # Sample MLWS positions
 MontroseCoast.ExtractMLWS(str(MLWSPath))
