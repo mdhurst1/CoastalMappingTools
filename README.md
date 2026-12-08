@@ -58,7 +58,7 @@ The `-e` option installs CMT in **editable mode**. The package can then be impor
 
 The distribution is named `Coastal-Mapping-Tools`, but the Python import name is `CMT`.
 
-> **Important:** Create the conda environment before installing CMT. CMT uses a conda-first installation: the scientific and GIS dependencies are specified in `conda_env/environment.yml` to keep the geospatial binary stack consistent. The Python package metadata intentionally does not duplicate that dependency list; installing a wheel alone into an empty Python environment will not install the required GIS libraries. Do not use `pip install CMT`, which may install an unrelated package from PyPI.
+> **Important:** Create the conda environment before installing CMT. CMT uses a conda-first installation: the scientific and GIS dependencies are specified in `conda_env/environment.yml` to keep the geospatial binary stack consistent. The Python package metadata intentionally does not duplicate that dependency list. Do not use `pip install CMT`, which may install an unrelated package from PyPI.
 
 If pip is not available in the environment, install it with:
 
@@ -81,16 +81,6 @@ python -c "import CMT; print(CMT.__file__)"
 ```
 
 For an editable installation, the path should point to the `CMT` directory in your local clone of the repository.
-
-### Optional: build and install a wheel
-
-For a non-editable installation, first activate the CMT conda environment as above, then run from the repository root:
-
-```bash
-python -m pip wheel --no-build-isolation --no-deps --wheel-dir dist .
-```
-
-Install the resulting wheel by passing its filename to `python -m pip install --no-deps`. The wheel contains the CMT Python package, not the example datasets or drivers. GitHub Actions checks imports from the installed wheel outside the source checkout, including the plotting modules.
 
 ## Quick start
 
