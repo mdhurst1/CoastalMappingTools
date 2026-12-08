@@ -11,9 +11,10 @@ python -m pytest tests/unit -q -ra
 The initial synthetic time-series suite requires NumPy, SciPy and pytest
 only. It tests known rates, irregular dates, recent windows, observation
 storage and serialisation. The existing Montrose integration workflow
-is unchanged. Add synthetic geometry or raster fixtures when the
-corresponding algorithms are developed; no external data are necessary
-for the initial time-series suite.
+is unchanged. Add synthetic geometry or raster fixtures only where they provide clear
+scientific value relative to maintenance cost; no external data are necessary
+for the initial time-series suite. See [proportionate testing](../CONTRIBUTING.md#proportionate-testing).
+New automated tests are not required for every minor fix.
 
 Tests should compare independently known quantities and use explicit
 absolute or relative tolerances. Do not freeze implementation-specific
@@ -38,8 +39,9 @@ python tests/Test_CMT.py outputs
 
 ## Reference-output comparison protocol
 
-For a behaviour-preserving change, run both the base commit and proposed
-branch with identical input versions, environment, settings and seed policy,
+For a behaviour-preserving change that poses a meaningful risk to scientific
+outputs, compare the base commit and proposed branch with identical input
+versions, environment, settings and seed policy,
 using separate working directories so results cannot overwrite one another.
 Record the commit IDs and compare results by stable matching keys (e.g.
 LineID + TransectID for unchanged geometry, indicator, observation date,
@@ -66,7 +68,7 @@ outliers. Do not compare raw GeoJSON bytes, which can differ due to
 ordering and serialisation.
 
 For an intentional scientific change, explain expected differences,
-compare both versions and obtain maintainer approval rather than
+compare relevant outputs as appropriate and obtain maintainer approval rather than
 automatically updating reference values. A validated Montrose reference
 manifest is a follow-up under #46; no numerical baseline is asserted
 until results have been generated and reviewed.

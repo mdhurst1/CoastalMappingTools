@@ -7,7 +7,7 @@ These instructions apply to the whole repository. Read [CONTRIBUTING.md](CONTRIB
 - Work on a short-lived branch from current master for one issue or coherent change. Open a pull request for review; do not push to master, merge, change repository settings or close issues on behalf of the maintainer without explicit approval.
 - Inspect the actual code, data schemas and existing callers before editing. Keep changes small and avoid unrelated cleanup.
 - The maintainer retains scientific and architectural authority. Discuss and obtain explicit approval before changing scientific algorithms, defaults, units, sign conventions, error models, intersection policies or prediction assumptions. Never silently change scientific outputs.
-- Separate behaviour-preserving refactors from scientific changes. If a bug fix changes numerical results, state why, add a reproducing test and report the impact; seek scientific review when applicable.
+- Separate behaviour-preserving refactors from scientific changes. If a bug fix changes numerical results, state why, demonstrate the fix with proportionate evidence and report the impact; seek scientific review when applicable.
 
 ## Code and data
 
@@ -20,7 +20,9 @@ These instructions apply to the whole repository. Read [CONTRIBUTING.md](CONTRIB
 
 ## Verification
 
-- Add focused tests for new behaviour and bug fixes; prefer synthetic cases with known answers. Preserve the existing Montrose integration workflow. Run the relevant tests and the targeted lint check described in CONTRIBUTING.md.
-- For changed scientific outputs, compare representative rates, geometry, uncertainty and predictions against the previous version with documented tolerances.
+- Keep testing proportionate to scientific risk and maintenance cost. Prioritise simple synthetic tests with known answers and observable scientific behaviour, not exhaustive coverage or internal implementation details.
+- Reuse existing tests and fixtures; prefer extending the Montrose integration check where that is simpler than a new unit test. Do not introduce elaborate fixtures or duplicate tests solely to satisfy coverage targets.
+- A new automated test is not mandatory for every minor fix. Code inspection, a small worked example or an existing test may provide sufficient evidence for a low-risk change. For consequential scientific changes or subtle recurring defects, prefer a focused regression test where practical. Explain the validation choice briefly in the PR.
+- Preserve the existing Montrose integration workflow and run relevant checks. For changes that could affect scientific outputs, compare the relevant representative results against the previous version with justified tolerances as appropriate to the risk; avoid maintaining fixed reference outputs unnecessarily.
 - Do not claim tests passed unless actually run and observed. State unrun tests, limitations and assumptions in the pull request.
 - Link the relevant issue and use the pull request template. Report any expected output/schema changes, compatibility impacts, and remaining risks. Leave merging to the maintainer.

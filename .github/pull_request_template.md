@@ -14,8 +14,8 @@ Closes / relates to #<!-- issue number -->
 
 ## Validation
 
-- [ ] Relevant focused tests added or updated (or not applicable, with explanation).
-- [ ] Relevant tests run; results and any tests not run described below.
+- [ ] Proportionate validation selected (existing checks, inspection, worked example or focused new tests as appropriate).
+- [ ] Relevant existing checks run; validation results and any checks not run described below.
 - [ ] Scientific output comparisons included if relevant.
 - [ ] Documentation updated where needed.
 - [ ] No unrelated changes or generated results committed.
