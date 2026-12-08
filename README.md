@@ -210,6 +210,18 @@ observations and do not quantify temporal autocorrelation, regime shifts,
 or model structural uncertainty. The downstream Monte Carlo currently
 continues to sample normally using RateSE and ResidualSE (#39).
 
+### Compare historical and satellite vegetation edges
+
+After running the Montrose example, run from the repository root:
+
+```bash
+python drivers/Plot_VEdge_Comparison.py
+```
+
+The script reads `Results/Montrose/Montrose_Transects.geojson` and saves paired scatter plots (with a 1:1 line), overlapping count histograms and matched-rate CSVs in `Results/Montrose/VEdge_Comparison/`. Landsat and Sentinel-2 are compared separately against `VEdge`, using OLS, TWR and Theil–Sen. Positive stored rates indicate landward movement/retreat. Each figure uses the same matched transects across all three methods, shared plot ranges and histogram bins; no significance tests are inferred from spatially correlated transects.
+
+The `full` comparison uses exported fits over each record's own dates. The `overlap` comparison refits both records within their shared date interval on each transect, requiring at least three distinct observation days per record. It does not interpolate or synchronise survey dates; TWR is relative to each record's latest retained observation. Overlap refits use the configurable `TauYears` (10 by default); regenerate exports with the same setting for a like-for-like full-record comparison. CSVs include dates and observation counts. Edit the settings at the top of the script to select a different export or period. The common-period sample can be smaller than the full-record sample, particularly for Sentinel-2.
+
 ### Future shoreline predictions
 
 Once the necessary historical time series, coastal morphology and sea-level inputs have been prepared, the prediction and uncertainty routines can be run for a selected indicator, for example:
