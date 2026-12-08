@@ -269,6 +269,8 @@ With CMT installed in editable mode, there is no need to add the repository to `
 
 ## Development and contributions
 
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the development workflow, testing and review conventions, and [AGENTS.md](AGENTS.md) for repository-wide development instructions.
+
 CMT is an actively developed research toolkit. Interfaces, data requirements and outputs may change. For reproducible research, record the Git commit used in an analysis (`git rev-parse HEAD`), the environment configuration and the input data versions.
 
 Questions, bug reports and suggested improvements are welcome via [GitHub Issues](https://github.com/mdhurst1/CoastalMappingTools/issues). When reporting a problem, include the Git commit, operating system, relevant script and traceback where possible.

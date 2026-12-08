@@ -1,0 +1,39 @@
+name: CMT targeted lint
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  changed-python:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout pull request head
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install Ruff
+        run: python -m pip install ruff==0.11.13
+
+      - name: Check changed Python files (advisory)
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          mapfile -d '' -t files < <(git diff --name-only --diff-filter=ACMR -z "$BASE_SHA...$HEAD_SHA" -- '*.py')
+          if (( ${#files[@]} == 0 )); then
+            echo "No changed Python files."
+            exit 0
+          fi
+          python -m ruff check --select E9,F63,F7,F82 --output-format github --exit-zero -- "${files[@]}"
