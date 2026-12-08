@@ -24,10 +24,9 @@ erosion/accretion convention in prediction outputs.
 
 The time-series tests check that inserting or replacing an observation
 invalidates cached results and that reanalysis matches a fresh signal.
-Tests of the TWR weighting and uncertainty on nonlinear/noisy
-records require agreement on the scientific objective (#33); the current
-suite does not endorse the current weighting formula. Constant-signal
-R² is undefined and is not asserted in the initial tests.
+TWR is checked against direct matrix weighted least squares on a noisy,
+heteroskedastic signal, including HC3, propagated measurement uncertainty
+and fit-adjusted residual scatter. Constant-signal R² is undefined.
 
 ## Montrose end-to-end checks
 
