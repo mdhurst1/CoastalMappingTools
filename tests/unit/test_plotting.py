@@ -29,3 +29,24 @@ def test_plot_current_signals():
         assert any("EPR" in line.get_label() for line in ax.lines)
     finally:
         plt.close(fig)
+
+
+def test_paired_comparison(tmp_path):
+    from drivers.Plot_VEdge_Comparison import collect_pairs, plot_comparison
+
+    dates = [datetime(year, 6, 30) for year in range(2015, 2021)]
+    a = TimeSeriesSignal("VEdge", dates, [0, 1, 3, 4, 7, 8])
+    b = TimeSeriesSignal("VEdge_DEA_LS", dates[1:], [2, 4, 6, 7, 9])
+    a.Analyse()
+    b.Analyse()
+    feature = {"properties": {"LineID": 0, "TransectID": 1,
+               "Timeseries": {"VEdge": a.get_GeoJSONRecord(),
+                              "VEdge_DEA_LS": b.get_GeoJSONRecord()}}}
+    for period in ("full", "overlap"):
+        rows = collect_pairs([feature], "VEdge_DEA_LS", period)
+        assert len(rows) == 3
+        assert {row["Method"] for row in rows} == {"OLS", "TWR", "TheilSen"}
+        assert all(row["VEdgeN"] == (6 if period == "full" else 5) for row in rows)
+        output = tmp_path / f"{period}.png"
+        plot_comparison(rows, "VEdge_DEA_LS", period, output)
+        assert output.stat().st_size > 0

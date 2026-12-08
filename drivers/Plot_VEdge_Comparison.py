@@ -142,7 +142,7 @@ def main():
             rows = collect_pairs(features, sensor, period)
             stem = OutputPath / f"VEdge_vs_{sensor}_{period}"
             if not rows:
-                print(f"{sensor} / {period}: no eligible matched transects; no output")
+                print(f"{sensor} / {period}: no eligible matched transects; no new output (any existing files are unchanged)")
                 continue
             with stem.with_suffix(".csv").open("w", newline="", encoding="utf-8") as stream:
                 writer = csv.DictWriter(stream, fieldnames=rows[0].keys())

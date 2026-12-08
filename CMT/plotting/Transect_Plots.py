@@ -38,7 +38,9 @@ def PlotShorelineTimeseries(Transect, ax=None, show_errors=True, show_weights=Fa
     OrdinalDates = np.array([date.toordinal() for date in Dates])
     PlotDates = mdates.date2num(Dates)
 
-    Positions = Transect.HistoricShorelinesDistance
+    Positions = getattr(Transect, "HistoricShorelinesDistances", None)
+    if Positions is None:
+        Positions = Transect.HistoricShorelinesDistance
     Errors = Transect.HistoricShorelinesErrors
 
     # format date axis
