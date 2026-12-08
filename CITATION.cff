@@ -7,3 +7,4 @@ authors:
     given-names: Martin D.
 repository-code: "https://github.com/mdhurst1/CoastalMappingTools"
 abstract: "Python tools for mapping coastal morphology, analysing historical coastal change and exploring future shoreline positions under relative sea-level rise scenarios."
+license: MIT

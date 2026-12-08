@@ -299,4 +299,8 @@ If you use the toolkit in your research, please acknowledge the software and cit
 
 Further information about the original project is available from [Dynamic Coast](https://www.dynamiccoast.com/).
 
-Check the terms of use for any third-party datasets used in your analysis. A public GitHub repository does not by itself establish a licence to redistribute the software or associated data.
+## Licence
+
+The CoastalMappingTools software is made available under the [MIT Licence](LICENSE).
+
+Third-party datasets, including example datasets, are not covered by the software licence merely because they are referenced or included in this repository. Check the relevant data providers' terms of use and redistribution conditions separately. Third-party software and other materials retain their applicable licences and notices.
