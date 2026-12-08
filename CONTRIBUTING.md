@@ -29,7 +29,7 @@ python drivers/Test_Driver.py
 python tests/Test_CMT.py outputs
 ```
 
-The Montrose integration test is the existing end-to-end check; focused unit tests are tracked in #32. Use the applicable subset during development and record any tests not run. For reproducibility, record the Git commit, environment and input data versions.
+The Montrose integration test is the existing end-to-end check. Run the fast synthetic unit tests with `python -m pytest tests/unit -q -ra` (install pytest or update the CMT conda environment if needed). See [tests/README.md](tests/README.md) for the scientific testing and reference-output comparison protocol. Use the applicable subset during development and record any tests not run. For reproducibility, record the Git commit, environment and input data versions.
 
 ### Targeted linting
 
@@ -46,7 +46,7 @@ The PR lint workflow checks changed Python files only for syntax/undefined-name 
 Recommended setup for the repository owner to review:
 
 - Protect master from direct pushes and require pull requests.
-- Require the Montrose integration check (montrose) to pass before merging; add the fast unit-test check when #32 lands.
+- Require the Montrose integration check (montrose) to pass before merging; add the fast `unit-tests` check after its first successful run.
 - Keep targeted linting advisory initially; promote it to a required check after addressing existing findings.
 - Choose review requirements that suit a small research team. Requiring an independent approval may block a sole maintainer from merging their own pull requests; do not enable that rule unless a suitable reviewer is available.
 
