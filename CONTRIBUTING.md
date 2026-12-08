@@ -6,7 +6,7 @@ CMT is a research toolkit. The aim is to make development reliable and reproduci
 
 1. Pick or create a [GitHub issue](https://github.com/mdhurst1/CoastalMappingTools/issues) describing the problem, expected behaviour and acceptance criteria. Discuss scientific changes with the maintainer first.
 2. Start from up-to-date master and create a short-lived branch, e.g. issue-34-monte-carlo-storage.
-3. Make focused commits, keeping algorithm changes separate from refactoring. Add or update tests and relevant documentation.
+3. Make focused commits, keeping algorithm changes separate from refactoring. Update relevant documentation and add or adapt tests when the benefit justifies the maintenance cost.
 4. Open a pull request linked to the issue (e.g. Fixes #34). Describe the purpose, validation, assumptions and expected output changes.
 5. Review CI and inspect relevant scientific outputs. The maintainer decides when to merge. Delete the feature branch after merging.
 
@@ -16,7 +16,13 @@ There is no requirement for a permanent develop branch. Existing public interfac
 
 Document the method, inputs, units, signs, CRS/vertical datum, uncertainty interpretation and any changed defaults. For example, signed cross-shore distance and published erosion/accretion rate can have different sign conventions; verify the relevant API and test the conversion.
 
-Use a synthetic case with a known answer and compare representative Montrose results before/after a scientific change. Explicitly distinguish bug fixes, behaviour-preserving refactors and new scientific methods. The maintainer must approve changes to scientific assumptions and numerical methodology. See [AGENTS.md](AGENTS.md) for shared development rules, including AI-assisted changes.
+For consequential scientific changes, use a simple synthetic case with a known answer where practical and compare relevant representative Montrose results before/after the change. Explicitly distinguish bug fixes, behaviour-preserving refactors and new scientific methods. The maintainer must approve changes to scientific assumptions and numerical methodology. See [AGENTS.md](AGENTS.md) for shared development rules, including AI-assisted changes.
+
+## Proportionate testing
+
+CMT is a small scientific research toolkit, not a project pursuing comprehensive test coverage. Tests should reduce maintenance effort and protect scientific correctness. Prefer durable checks of observable outcomes (for example, a known shoreline change rate) over assertions about private methods or data structures. Reuse existing fixtures and the Montrose integration test rather than creating complex or redundant test infrastructure.
+
+Add focused automated tests for important numerical behaviour, high-impact defects or problems likely to recur when the benefit outweighs the upkeep. For straightforward, low-risk fixes, inspection, a worked example or existing tests may be enough; a new automated test is not compulsory. Avoid freezing changing scientific outputs unless a reference comparison has clear value. Briefly explain the validation chosen in the PR. Existing CI checks and scientific approval requirements remain in place.
 
 ## Local checks
 
