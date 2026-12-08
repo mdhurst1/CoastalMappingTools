@@ -12,14 +12,9 @@ Example configured by MH 3/7/26
 """
 
 # import modules needed to run the tools
-import sys, pickle
 from pathlib import Path
 
-# add src path to find custom modules
-sys.path.append("../")
-
-#import custom modules
-from CMT.Coast import *
+from CMT.Coast import Coast
 
 # define file names for analysis
 ScriptPath = Path(__file__).resolve().parent

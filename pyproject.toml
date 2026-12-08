@@ -6,6 +6,12 @@ build-backend = "setuptools.build_meta"
 name = "Coastal-Mapping-Tools"
 version = "1.2.1"
 description = "Python tools for coastal mapping and analysis"
+readme = "README.md"
+license = {file = "LICENSE"}
+
+[project.urls]
+Repository = "https://github.com/mdhurst1/CoastalMappingTools"
+Issues = "https://github.com/mdhurst1/CoastalMappingTools/issues"
 
 [tool.setuptools.packages.find]
 where = ["."]
