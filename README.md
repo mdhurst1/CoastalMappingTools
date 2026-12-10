@@ -137,27 +137,25 @@ The driver constructs its input and output paths relative to the location of the
 
 ### Historical-only monitoring
 
-To analyse the five historical indicators without running future shoreline
-predictions, run the separate [historical driver](drivers/Test_Historical_Driver.py):
+For historical analysis alone, copy the Montrose example and retain the
+workflow through `MontroseCoast.AnalyseTimeseries()`. Then write the
+historical transects:
 
-```bash
-python drivers/Test_Historical_Driver.py
+```python
+MontroseCoast.AnalyseTimeseries()
+MontroseCoast.WriteTransects(str(ResultsPath / "Montrose_Transects.geojson"))
 ```
 
-Only the baseline, offshore orientation line (MLWS), and historical
-indicator files are needed. Bathymetry, DEM tiles, defence data and historical
-or future sea-level inputs are not used. Outputs are written to
-`Results/Montrose_Historical/`, independently of the full example, with the
-same historical filenames and time-series schema. Transects retain their
-initial length and the topography arrays are empty because no DEM is sampled.
-To compare vegetation-edge rates from this export, point
-`drivers/Plot_VEdge_Comparison.py` at its `Montrose_Transects.geojson`.
+Omit the subsequent morphology sampling, prediction and export steps.
+No DEMs, bathymetry, defence data or sea-level projections are required for
+this historical workflow. The MLWS line is still used for baseline
+orientation. Transects retain their initial lengths and topography arrays
+are empty when no DEM is sampled. Use a different results directory to
+avoid overwriting the full example's outputs.
 
-For a custom monitoring workflow, after extracting observations into a Coast
-object, call `coast.AnalyseTimeseries()` (or pass `TauYears` to adjust the
-existing TWR decay timescale) and `coast.WriteTransects(...)`. No projection
-data are required. Both drivers have editable settings at the top and a single
-main() workflow; importing either driver does not execute the analysis.
+The driver has editable settings at the top and a single `main()` workflow;
+importing it does not execute the analysis. The existing TWR decay timescale
+can be configured with `AnalyseTimeseries(TauYears=10)`.
 
 ### Input data
 

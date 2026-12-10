@@ -9,7 +9,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "Example_Data" / "Montrose"
 RESULTS = ROOT / "Results" / "Montrose"
-HISTORICAL_RESULTS = ROOT / "Results" / "Montrose_Historical"
 INDICATORS = ("MHWS", "MSL", "VEdge")
 SATELLITE_INDICATORS = {
     "VEdge_DEA_LS": "landsat_vegetation_edges_masked_naturescot.geojson",
@@ -142,21 +141,11 @@ def check_outputs():
     print("Montrose output checks passed.")
 
 
-def check_historical_only():
-    check_historical_outputs(HISTORICAL_RESULTS)
-    for pattern in ("Montrose_Future*", "Montrose_ErodedArea*", "Montrose_Influence*", "Montrose_Vicinity*", "Uncertainty"):
-        if any(HISTORICAL_RESULTS.glob(pattern)):
-            raise ValueError(f"Unexpected prediction output: {pattern}")
-
-
-
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("stage", choices=("inputs", "outputs", "historical-outputs"))
+    parser.add_argument("stage", choices=("inputs", "outputs"))
     args = parser.parse_args()
     if args.stage == "inputs":
         check_inputs()
-    elif args.stage == "historical-outputs":
-        check_historical_only()
     else:
         check_outputs()
