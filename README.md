@@ -135,6 +135,29 @@ python Test_Driver.py
 
 The driver constructs its input and output paths relative to the location of the script, rather than the terminal's working directory. The editable installation allows its imports to work in either case.
 
+### Historical-only monitoring
+
+To analyse the five historical indicators without running future shoreline
+predictions, use the same driver in historical-only mode:
+
+```bash
+python drivers/Test_Driver.py --historical-only
+```
+
+Only the baseline, offshore orientation line (MLWS), and historical
+indicator files are needed. Bathymetry, DEM tiles, defence data and historical
+or future sea-level inputs are not used. Outputs are written to
+`Results/Montrose_Historical/`, independently of the full example, with the
+same historical filenames and time-series schema. Transects retain their
+initial length and the topography arrays are empty because no DEM is sampled.
+To compare vegetation-edge rates from this export, point
+`drivers/Plot_VEdge_Comparison.py` at its `Montrose_Transects.geojson`.
+
+For a custom monitoring workflow, after extracting observations into a Coast
+object, call `coast.AnalyseTimeseries()` (or pass `TauYears` to adjust the
+existing TWR decay timescale) and `coast.WriteTransects(...)`. No projection
+data are required. Importing the Montrose driver does not run either example.
+
 ### Input data
 
 The driver expects the following inputs under `Example_Data/Montrose/`:

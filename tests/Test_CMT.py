@@ -9,6 +9,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "Example_Data" / "Montrose"
 RESULTS = ROOT / "Results" / "Montrose"
+HISTORICAL_RESULTS = ROOT / "Results" / "Montrose_Historical"
 INDICATORS = ("MHWS", "MSL", "VEdge")
 SATELLITE_INDICATORS = {
     "VEdge_DEA_LS": "landsat_vegetation_edges_masked_naturescot.geojson",
@@ -72,15 +73,14 @@ def check_vector(path, expected_types=None):
     return frame
 
 
-def check_outputs():
+def check_historical_outputs(results):
     line_types = {"LineString", "MultiLineString"}
-    polygon_types = {"Polygon", "MultiPolygon"}
-    check_vector(require_shapefile(RESULTS / "Montrose_Smoothed_Baseline.shp"), line_types)
-    check_vector(require_shapefile(RESULTS / "Montrose_Raw_Transects.shp"), line_types)
+    check_vector(require_shapefile(results / "Montrose_Smoothed_Baseline.shp"), line_types)
+    check_vector(require_shapefile(results / "Montrose_Raw_Transects.shp"), line_types)
     for name in ("Montrose_Smoothed_Baseline.geojson", "Montrose_Transects.geojson"):
-        check_vector(RESULTS / name, line_types)
+        check_vector(results / name, line_types)
     # Verify both new historical signals have observations and regression results.
-    with (RESULTS / "Montrose_Transects.geojson").open(encoding="utf-8") as stream:
+    with (results / "Montrose_Transects.geojson").open(encoding="utf-8") as stream:
         features = json.load(stream)["features"]
     analysed = set()
     for feature in features:
@@ -100,6 +100,14 @@ def check_outputs():
                 analysed.add(name)
     if analysed != set(SATELLITE_INDICATORS):
         raise ValueError(f"Missing analysed satellite signals: {set(SATELLITE_INDICATORS) - analysed}")
+
+    print("Montrose historical output checks passed.")
+
+
+def check_outputs():
+    check_historical_outputs(RESULTS)
+    line_types = {"LineString", "MultiLineString"}
+    polygon_types = {"Polygon", "MultiPolygon"}
 
     # Do not assume a geometry type for the future-transect export.
     check_vector(RESULTS / "Montrose_Future_Transects.geojson")
@@ -123,14 +131,32 @@ def check_outputs():
             check_vector(require_shapefile(stem.with_suffix(".shp")), polygon_types)
             check_vector(stem.with_suffix(".geojson"), polygon_types)
 
+    # The adjacent-year interval should be forward in time.
+    stem = RESULTS / "Montrose_ErodedArea_2050_2100"
+    check_vector(require_shapefile(stem.with_suffix(".shp")), polygon_types)
+    check_vector(stem.with_suffix(".geojson"), polygon_types)
+    for extension in (".shp", ".geojson"):
+        if (RESULTS / f"Montrose_ErodedArea_2100_2050{extension}").exists():
+            raise ValueError("Unexpected reversed erosion interval output")
+
     print("Montrose output checks passed.")
+
+
+def check_historical_only():
+    check_historical_outputs(HISTORICAL_RESULTS)
+    for pattern in ("Montrose_Future*", "Montrose_ErodedArea*", "Montrose_Influence*", "Montrose_Vicinity*", "Uncertainty"):
+        if any(HISTORICAL_RESULTS.glob(pattern)):
+            raise ValueError(f"Unexpected prediction output: {pattern}")
+
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("stage", choices=("inputs", "outputs"))
+    parser.add_argument("stage", choices=("inputs", "outputs", "historical-outputs"))
     args = parser.parse_args()
     if args.stage == "inputs":
         check_inputs()
+    elif args.stage == "historical-outputs":
+        check_historical_only()
     else:
         check_outputs()

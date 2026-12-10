@@ -75,9 +75,15 @@ jobs:
           cd "$RUNNER_TEMP"
           python -c "from CMT.Coast import Coast; print('CMT import OK')"
 
+      - name: Run historical-only CMT example
+        run: |
+          test ! -e Results/Montrose_Historical || { echo 'Unexpected existing historical results'; exit 1; }
+          python drivers/Test_Driver.py --historical-only
+          python tests/Test_CMT.py historical-outputs
+
       - name: Run complete CMT example
         run: |
-          test ! -e Results/Test || { echo 'Unexpected existing Test results'; exit 1; }
+          test ! -e Results/Montrose || { echo 'Unexpected existing Montrose results'; exit 1; }
           python drivers/Test_Driver.py
 
       - name: Check generated GIS outputs
