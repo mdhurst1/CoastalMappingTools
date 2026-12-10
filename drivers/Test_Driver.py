@@ -103,14 +103,11 @@ def main():
     MontroseCoast.WriteTransects(str(ResultsPath / "Montrose_Transects.geojson"))
     MontroseCoast.WriteFutureTransects(str(ResultsPath / "Montrose_Future_Transects.geojson"))
 
-    # Write future shorelines
+    # Write future shorelines and uncertainty for each indicator
     for Indicator in PredictionIndicators:
         MontroseCoast.WriteFutureShorelines(
             str(ResultsPath / "Montrose_Future.geojson"), Timeseries=Indicator, Smooth=True
         )
-
-    # Write future shoreline uncertainty
-    for Indicator in PredictionIndicators:
         MontroseCoast.WriteFutureShorelinesUncertainty(
             str(ResultsPath / "Uncertainty"), "Montrose",
             Format="GeoJSON", Timeseries=Indicator, Smooth=True
