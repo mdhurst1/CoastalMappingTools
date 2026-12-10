@@ -138,10 +138,10 @@ The driver constructs its input and output paths relative to the location of the
 ### Historical-only monitoring
 
 To analyse the five historical indicators without running future shoreline
-predictions, use the same driver in historical-only mode:
+predictions, run the separate [historical driver](drivers/Test_Historical_Driver.py):
 
 ```bash
-python drivers/Test_Driver.py --historical-only
+python drivers/Test_Historical_Driver.py
 ```
 
 Only the baseline, offshore orientation line (MLWS), and historical
@@ -156,7 +156,8 @@ To compare vegetation-edge rates from this export, point
 For a custom monitoring workflow, after extracting observations into a Coast
 object, call `coast.AnalyseTimeseries()` (or pass `TauYears` to adjust the
 existing TWR decay timescale) and `coast.WriteTransects(...)`. No projection
-data are required. Importing the Montrose driver does not run either example.
+data are required. Both drivers have editable settings at the top and a single
+main() workflow; importing either driver does not execute the analysis.
 
 ### Input data
 

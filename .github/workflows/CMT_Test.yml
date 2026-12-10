@@ -78,7 +78,7 @@ jobs:
       - name: Run historical-only CMT example
         run: |
           test ! -e Results/Montrose_Historical || { echo 'Unexpected existing historical results'; exit 1; }
-          python drivers/Test_Driver.py --historical-only
+          python drivers/Test_Historical_Driver.py
           python tests/Test_CMT.py historical-outputs
 
       - name: Run complete CMT example
