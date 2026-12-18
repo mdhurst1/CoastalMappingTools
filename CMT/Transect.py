@@ -527,7 +527,10 @@ class Transect:
                             continue
                         
                         DistancesList.append(FutureDistance)
-                    
+
+        if not DistancesList:
+            breakpoint()            
+            
         # find index of min distance
         MinDistance = np.min(np.array(DistancesList))
         MaxDistance = np.max(np.array(DistancesList))

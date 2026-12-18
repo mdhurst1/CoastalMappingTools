@@ -12,7 +12,9 @@ import geopandas as gpd
 import rasterio
 from rasterio.mask import mask
 from shapely.geometry import mapping
+import os
 
+os.environ["SHAPE_RESTORE_SHX"] = "YES"
 
 # ---------------------------------------------------------
 # User settings
