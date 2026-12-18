@@ -25,7 +25,8 @@ evidence.
 MDH, August 2026
 """
 
-# impor modules
+# import modules
+import os
 from pathlib import Path
 from datetime import datetime
 import geopandas as gpd
@@ -35,8 +36,12 @@ import numpy as np
 # -----------------------------------------------------------------------------
 # User settings
 # -----------------------------------------------------------------------------
+if os.name == "nt":
+    ROOT = Path("C:/Users/mh322u")
+else:
+    ROOT = Path("/mnt/c/Users/mh322u")
 
-DATA_FOLDER = Path(r"C:\Users\mh322u\OneDrive - University of Glasgow\_Scotgov_Fellowship\04_Data")
+DATA_FOLDER = (ROOT / "OneDrive - University of Glasgow" / "_Scotgov_Fellowship" / "04_Data")
 INPUT_FILE = (DATA_FOLDER / "Outputs" / "CoastalCells_CoastType_Terrain_Erosion.shp")
 OUTPUT_FILE = (DATA_FOLDER / "Outputs"/ "SG_LiDAR_Priority.shp")
 
@@ -335,10 +340,10 @@ def calculate_priority(cells):
     )
 
     # Give never-surveyed coast a minimum high priority
-    cells.loc[never_surveyed, "priority"] = np.maximum(
-        cells.loc[never_surveyed, "priority"],
-        0.8
-    )
+    #cells.loc[never_surveyed, "priority"] = np.maximum(
+    #    cells.loc[never_surveyed, "priority"],
+    #    0.8
+    #)
 
     # Rocky coast with no assets is always zero priority
     cells.loc[rock_no_assets, "priority"] = 0.0
