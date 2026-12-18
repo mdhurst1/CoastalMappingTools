@@ -15,17 +15,18 @@ from pathlib import Path
 from CMT.Coast import Coast
 
 # define file names for analysis
+Site = "Cromarty"
 ScriptPath = Path(__file__).resolve().parent
-DataPath = ScriptPath.parent / "Example_Data" / "Montrose"
-ResultsPath = ScriptPath.parent / "Results" / "Montrose"
+DataPath = Path("/media/nevis_array/user_homes/mhurst/DC2/Data")
+ResultsPath = ScriptPath.parent / "Results" / "Cromarty"
 
 if not ResultsPath.exists(): # checks if geometry folder exists, if not create
     ResultsPath.mkdir(parents=True, exist_ok=True)
 
 # define data folder and files
-BaselinePath = DataPath / ("montrose_baseline.shp")
-MLWSPath = DataPath / ("montrose_MLWS.shp") 
-BathyPath = DataPath / ("montrose_bathy.shp") 
+BaselinePath = DataPath / ("cromarty_baseline.shp")
+MLWSPath = DataPath / ("cromarty_MLWS.shp") 
+BathyPath = DataPath / ("cromarty_bathy.shp") 
 MSLPath = DataPath / ("MSL_Lines")
 MHWSPath = DataPath / ("MHWS_Lines")
 VEdgePath = DataPath / ("VEdge_Lines")
