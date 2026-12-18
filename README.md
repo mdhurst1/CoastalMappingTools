@@ -135,6 +135,28 @@ python Test_Driver.py
 
 The driver constructs its input and output paths relative to the location of the script, rather than the terminal's working directory. The editable installation allows its imports to work in either case.
 
+### Historical-only monitoring
+
+For historical analysis alone, copy the Montrose example and retain the
+workflow through `MontroseCoast.AnalyseTimeseries()`. Then write the
+historical transects:
+
+```python
+MontroseCoast.AnalyseTimeseries()
+MontroseCoast.WriteTransects(str(ResultsPath / "Montrose_Transects.geojson"))
+```
+
+Omit the subsequent morphology sampling, prediction and export steps.
+No DEMs, bathymetry, defence data or sea-level projections are required for
+this historical workflow. The MLWS line is still used for baseline
+orientation. Transects retain their initial lengths and topography arrays
+are empty when no DEM is sampled. Use a different results directory to
+avoid overwriting the full example's outputs.
+
+The driver has editable settings at the top and a single `main()` workflow;
+importing it does not execute the analysis. The existing TWR decay timescale
+can be configured with `AnalyseTimeseries(TauYears=10)`.
+
 ### Input data
 
 The driver expects the following inputs under `Example_Data/Montrose/`:

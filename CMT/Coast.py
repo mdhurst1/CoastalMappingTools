@@ -3616,6 +3616,17 @@ class Coast:
                     # add to timeseries object
                     Transect.AddTimeseriesObservation(SignalName, Date, Distance, Error, Path(HistoricalShp).name)
 
+    def AnalyseTimeseries(self, TauYears=10):
+        """Analyse all historical indicator time series on every transect.
+
+        TauYears is the time-weighted regression decay timescale in years,
+        passed unchanged to Transect.AnalyseTimeseries. No projection
+        inputs are needed.
+        """
+        for Line in self.CoastLines:
+            for Transect in Line.Transects:
+                Transect.AnalyseTimeseries(TauYears=TauYears)
+
     def ExtractMLWS(self, MLWSShp, NearestNode=0):
 
         """

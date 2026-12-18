@@ -72,15 +72,14 @@ def check_vector(path, expected_types=None):
     return frame
 
 
-def check_outputs():
+def check_historical_outputs(results):
     line_types = {"LineString", "MultiLineString"}
-    polygon_types = {"Polygon", "MultiPolygon"}
-    check_vector(require_shapefile(RESULTS / "Montrose_Smoothed_Baseline.shp"), line_types)
-    check_vector(require_shapefile(RESULTS / "Montrose_Raw_Transects.shp"), line_types)
+    check_vector(require_shapefile(results / "Montrose_Smoothed_Baseline.shp"), line_types)
+    check_vector(require_shapefile(results / "Montrose_Raw_Transects.shp"), line_types)
     for name in ("Montrose_Smoothed_Baseline.geojson", "Montrose_Transects.geojson"):
-        check_vector(RESULTS / name, line_types)
+        check_vector(results / name, line_types)
     # Verify both new historical signals have observations and regression results.
-    with (RESULTS / "Montrose_Transects.geojson").open(encoding="utf-8") as stream:
+    with (results / "Montrose_Transects.geojson").open(encoding="utf-8") as stream:
         features = json.load(stream)["features"]
     analysed = set()
     for feature in features:
@@ -100,6 +99,14 @@ def check_outputs():
                 analysed.add(name)
     if analysed != set(SATELLITE_INDICATORS):
         raise ValueError(f"Missing analysed satellite signals: {set(SATELLITE_INDICATORS) - analysed}")
+
+    print("Montrose historical output checks passed.")
+
+
+def check_outputs():
+    check_historical_outputs(RESULTS)
+    line_types = {"LineString", "MultiLineString"}
+    polygon_types = {"Polygon", "MultiPolygon"}
 
     # Do not assume a geometry type for the future-transect export.
     check_vector(RESULTS / "Montrose_Future_Transects.geojson")
@@ -122,6 +129,14 @@ def check_outputs():
             stem = RESULTS / f"Montrose_{product}_{year}"
             check_vector(require_shapefile(stem.with_suffix(".shp")), polygon_types)
             check_vector(stem.with_suffix(".geojson"), polygon_types)
+
+    # The adjacent-year interval should be forward in time.
+    stem = RESULTS / "Montrose_ErodedArea_2050_2100"
+    check_vector(require_shapefile(stem.with_suffix(".shp")), polygon_types)
+    check_vector(stem.with_suffix(".geojson"), polygon_types)
+    for extension in (".shp", ".geojson"):
+        if (RESULTS / f"Montrose_ErodedArea_2100_2050{extension}").exists():
+            raise ValueError("Unexpected reversed erosion interval output")
 
     print("Montrose output checks passed.")
 
